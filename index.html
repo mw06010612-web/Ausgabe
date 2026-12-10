@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ausgabe</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ausgabe">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f4f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151918" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f5f4f0;--panel:#fff;--ink:#1d2321;--muted:#68716d;--line:#e2e0da;--accent:#1f6f54;--accent-ink:#fff;--accent-soft:#e3f1ea;--warn:#b4471f;--inc:#1f8a5f}
+@media (prefers-color-scheme: dark){:root{--bg:#151918;--panel:#1e2321;--ink:#e7ebe9;--muted:#9aa4a0;--line:#2f3633;--accent:#4fb38b;--accent-ink:#0f1a15;--accent-soft:#1f3a2f;--warn:#f08a62;--inc:#4fb38b}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:transparent;padding:9px;border-radius:9px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.amt{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin-bottom:12px}
+.amt input{flex:1;border:0;background:transparent;font-size:40px;font-weight:650;padding:6px 0;min-width:0;outline:none;text-align:right;font-variant-numeric:tabular-nums}
+.amt span{font-size:32px;color:var(--muted);font-weight:600}
+.lbl{font-size:13px;color:var(--muted);font-weight:600;margin:14px 2px 6px;text-transform:uppercase;letter-spacing:.3px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid button{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:12px 6px;font-size:15px;font-weight:550;min-height:54px;word-break:normal;overflow-wrap:anywhere;hyphens:auto}
+.grid button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.row{display:flex;gap:8px;align-items:center}
+.field{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:11px 12px;width:100%;outline:none}
+.field:focus{border-color:var(--accent)}
+.btn{border:0;border-radius:14px;padding:16px;font-weight:700;font-size:18px;width:100%;background:var(--accent);color:var(--accent-ink);margin-top:16px}
+.btn:disabled{opacity:.4}
+.btn.sec{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:16px;padding:12px;font-weight:600}
+.queue{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.queue h3{margin:0;padding:11px 14px;font-size:14px;color:var(--muted);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.q{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}
+.q:last-child{border-bottom:0}
+.q .n{flex:1}.q .n small{color:var(--muted);display:block;font-size:12.5px}
+.q b{font-variant-numeric:tabular-nums}.q b.inc{color:var(--inc)}
+.q button{border:0;background:transparent;color:var(--warn);font-size:20px;padding:0 4px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+.toast.on{opacity:1}
+.note{color:var(--muted);font-size:13.5px;margin:10px 2px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.top h1{font-size:22px;margin:0}
+.top button{border:0;background:transparent;color:var(--accent);font-weight:600;font-size:16px}
+textarea.field{min-height:180px;font-size:16px}
+.check{display:flex;gap:10px;align-items:center;margin:14px 2px;font-size:15px}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div id="appView">
+    <div class="top"><h1 id="title">Ausgabe</h1><button id="setBtn">Einstellungen</button></div>
+    <div class="seg"><button data-mode="A" aria-pressed="true">Ausgabe</button><button data-mode="V" aria-pressed="false">Verdienst</button></div>
+
+    <div class="amt"><input id="amount" inputmode="decimal" placeholder="0,00" autocomplete="off" enterkeyhint="done"><span>€</span></div>
+
+    <div class="lbl" id="catLbl">Kategorie</div>
+    <div class="grid" id="cats"></div>
+
+    <div id="personBox" class="hidden">
+      <div class="lbl">Wer hat gearbeitet</div>
+      <div class="grid" id="people"></div>
+    </div>
+
+    <div class="lbl">Datum und Notiz</div>
+    <div class="row"><input type="date" id="date" class="field" style="flex:0 0 46%"><input id="note" class="field" placeholder="Notiz (optional)" maxlength="80"></div>
+
+    <button class="btn" id="saveBtn" disabled>Speichern</button>
+    <div class="note" id="hint"></div>
+
+    <div class="queue hidden" id="queueBox">
+      <h3><span id="qTitle">Noch nicht an den PC gesendet</span><span id="qSum"></span></h3>
+      <div id="queue"></div>
+    </div>
+    <button class="btn sec hidden" id="sendBtn">Alle an PC senden</button>
+  </div>
+
+  <div id="setView" class="hidden">
+    <div class="top"><h1>Einstellungen</h1><button id="setDone">Fertig</button></div>
+    <div class="lbl">Ausgaben-Kategorien, eine pro Zeile</div>
+    <textarea class="field" id="setCats"></textarea>
+    <div class="lbl">Verdienst-Quellen, eine pro Zeile</div>
+    <textarea class="field" id="setSrc" style="min-height:140px"></textarea>
+    <div class="lbl">Personen, eine pro Zeile</div>
+    <textarea class="field" id="setPeople" style="min-height:80px"></textarea>
+    <label class="check"><input type="checkbox" id="setInstant"> Nach jedem Speichern sofort an den PC senden</label>
+    <p class="note">Die Namen sollten so heißen wie in der PC-App. Kleine Tippfehler gleicht die PC-App aus, Unbekanntes landet dort unter „Sonstige“ bzw. „Andere“.</p>
+    <p class="note">Senden heißt: Es öffnet sich das Teilen-Menü. Dort „In Dateien sichern“ wählen, dann iCloud Drive → Finanzen-Eingang → „Sichern“. Das iPhone merkt sich den Ordner. Deine Einträge bleiben nur auf diesem iPhone und in deinem iCloud-Ordner.</p>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const DEF = {
+  cats: ['Essen/Trinken','Auto','Freizeitsport','Padel','Kleidung','Zimmer','Alkohol','Friseur','Feiern','Geburtstage','Weihnachten','Wohnungsgegenstände','Urlaub','Sonstige'],
+  src: ['Widdersdorf','Alsdorf','TV Troisdorf','Niederzier','Camps','Zinsen','Andere'],
+  people: ['Ich','Trainer'],
+  instant: true
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cfg, queue, mode = 'A', sel = null, person = null;
+function load(){
+  try { cfg = Object.assign({}, DEF, JSON.parse(localStorage.getItem('cfg') || '{}')); } catch(e) { cfg = Object.assign({}, DEF); }
+  try { queue = JSON.parse(localStorage.getItem('queue') || '[]'); } catch(e) { queue = []; }
+}
+function store(){ try { localStorage.setItem('cfg', JSON.stringify(cfg)); localStorage.setItem('queue', JSON.stringify(queue)); } catch(e) {} }
+function parseAmt(s){
+  s = String(s || '').replace(/€|\s/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const v = parseFloat(s); return isNaN(v) ? 0 : Math.round(v * 100) / 100;
+}
+const eur = v => v.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const clean = s => String(s || '').replace(/[|\r\n]/g, ' ').trim();
+let toastT;
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+
+function render(){
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  $('#title').textContent = mode === 'A' ? 'Ausgabe' : 'Verdienst';
+  $('#catLbl').textContent = mode === 'A' ? 'Kategorie' : 'Quelle';
+  const list = mode === 'A' ? cfg.cats : cfg.src;
+  if (sel && !list.includes(sel)) sel = null;
+  $('#cats').innerHTML = list.map(c => `<button aria-pressed="${c === sel}" data-c="${esc(c)}">${esc(c).replace(/\//g, '/<wbr>')}</button>`).join('');
+  $('#personBox').classList.toggle('hidden', mode !== 'V' || cfg.people.length < 2);
+  if (!person || !cfg.people.includes(person)) person = cfg.people[0];
+  $('#people').innerHTML = cfg.people.map(p => `<button aria-pressed="${p === person}" data-p="${esc(p)}">${esc(p)}</button>`).join('');
+  const ok = sel && parseAmt($('#amount').value) > 0;
+  $('#saveBtn').disabled = !ok;
+  $('#saveBtn').textContent = cfg.instant ? 'Speichern und an PC senden' : 'Speichern';
+  $('#hint').textContent = !parseAmt($('#amount').value) ? 'Betrag eingeben und Kategorie antippen.' : !sel ? (mode === 'A' ? 'Kategorie antippen.' : 'Quelle antippen.') : '';
+  $('#queueBox').classList.toggle('hidden', !queue.length);
+  $('#sendBtn').classList.toggle('hidden', !queue.length);
+  $('#sendBtn').textContent = queue.length === 1 ? '1 Eintrag an PC senden' : `${queue.length} Einträge an PC senden`;
+  const sum = queue.filter(q => q.k === 'A').reduce((a, q) => a + q.amt, 0);
+  $('#qSum').textContent = sum ? eur(sum) : '';
+  $('#queue').innerHTML = queue.map((q, i) => `<div class="q"><div class="n">${esc(q.name)}${q.person ? ' · ' + esc(q.person) : ''}<small>${q.date.split('-').reverse().join('.')}${q.note ? ' · ' + esc(q.note) : ''}</small></div><b class="${q.k === 'V' ? 'inc' : ''}">${q.k === 'V' ? '+' : ''}${eur(q.amt)}</b><button aria-label="Löschen" data-del="${i}">×</button></div>`).join('');
+}
+function line(q){
+  return q.k === 'A' ? ['A', q.date, clean(q.name), String(q.amt).replace('.', ','), clean(q.note)].join('|')
+                     : ['V', q.date, clean(q.name), clean(q.person), String(q.amt).replace('.', ',')].join('|');
+}
+async function send(items){
+  if (!items.length) return false;
+  const d = new Date(), stamp = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '-' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0');
+  const name = `eintrag-${stamp}-${Math.random().toString(36).slice(2, 6)}.txt`;
+  const text = items.map(line).join('\n') + '\n';
+  const file = new File([text], name, {type: 'text/plain'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) {
+    try { await navigator.share({files: [file]}); return true; }
+    catch(e) { if (e && e.name === 'AbortError') { toast('Nicht gesendet, der Eintrag bleibt in der Liste.'); return false; } }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  return true;
+}
+async function save(){
+  const amt = parseAmt($('#amount').value); if (!sel || !amt) return;
+  const q = {k: mode, date: $('#date').value || today(), name: sel, amt, note: $('#note').value.trim(), person: mode === 'V' ? person : ''};
+  queue.push(q); store();
+  $('#amount').value = ''; $('#note').value = ''; sel = null; render();
+  if (cfg.instant) { await sendAll(); } else toast('Gespeichert');
+}
+async function sendAll(){
+  const items = queue.slice();
+  if (await send(items)) { queue = queue.filter(q => !items.includes(q)); store(); render(); toast(items.length === 1 ? 'Gesendet' : `${items.length} Einträge gesendet`); }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.mode) { mode = t.dataset.mode; sel = null; render(); }
+  else if (t.dataset.c != null) { sel = t.dataset.c; render(); }
+  else if (t.dataset.p != null) { person = t.dataset.p; render(); }
+  else if (t.dataset.del != null) { queue.splice(+t.dataset.del, 1); store(); render(); }
+});
+$('#amount').addEventListener('input', render);
+$('#saveBtn').addEventListener('click', save);
+$('#sendBtn').addEventListener('click', sendAll);
+$('#setBtn').addEventListener('click', () => {
+  $('#setCats').value = cfg.cats.join('\n'); $('#setSrc').value = cfg.src.join('\n'); $('#setPeople').value = cfg.people.join('\n'); $('#setInstant').checked = cfg.instant;
+  $('#appView').classList.add('hidden'); $('#setView').classList.remove('hidden'); scrollTo(0, 0);
+});
+$('#setDone').addEventListener('click', () => {
+  const lines = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+  cfg.cats = lines('#setCats').length ? lines('#setCats') : DEF.cats;
+  cfg.src = lines('#setSrc').length ? lines('#setSrc') : DEF.src;
+  cfg.people = lines('#setPeople').length ? lines('#setPeople') : DEF.people;
+  cfg.instant = $('#setInstant').checked; store();
+  $('#setView').classList.add('hidden'); $('#appView').classList.remove('hidden'); render();
+});
+load(); $('#date').value = today(); render();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { $('#date').value = today(); } });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
