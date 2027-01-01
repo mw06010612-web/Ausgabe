@@ -121,6 +121,7 @@ function parseAmt(s){
 }
 const eur = v => v.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clean = s => String(s || '').replace(/[|\r\n]/g, ' ').trim();
 let toastT;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
@@ -147,32 +148,34 @@ function render(){
   $('#queue').innerHTML = queue.map((q, i) => `<div class="q"><div class="n">${esc(q.name)}${q.person ? ' · ' + esc(q.person) : ''}<small>${q.date.split('-').reverse().join('.')}${q.note ? ' · ' + esc(q.note) : ''}</small></div><b class="${q.k === 'V' ? 'inc' : ''}">${q.k === 'V' ? '+' : ''}${eur(q.amt)}</b><button aria-label="Löschen" data-del="${i}">×</button></div>`).join('');
 }
 function line(q){
-  return q.k === 'A' ? ['A', q.date, clean(q.name), String(q.amt).replace('.', ','), clean(q.note)].join('|')
-                     : ['V', q.date, clean(q.name), clean(q.person), String(q.amt).replace('.', ',')].join('|');
+  return q.k === 'A' ? ['A', q.date, clean(q.name), String(q.amt).replace('.', ','), clean(q.note), q.id || ''].join('|')
+                     : ['V', q.date, clean(q.name), clean(q.person), String(q.amt).replace('.', ','), clean(q.note), q.id || ''].join('|');
 }
+/* true = weitergegeben. Bei jedem Fehler bleibt der Eintrag in der Liste. */
 async function send(items){
-  if (!items.length) return false;
-  const d = new Date(), stamp = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '-' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0');
+  const z = n => String(n).padStart(2, '0'), d = new Date(), stamp = today().replace(/-/g, '') + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
   const name = `eintrag-${stamp}-${Math.random().toString(36).slice(2, 6)}.txt`;
-  const text = items.map(line).join('\n') + '\n';
-  const file = new File([text], name, {type: 'text/plain'});
+  const file = new File([items.map(line).join('\n') + '\n'], name, {type: 'text/plain'});
   if (navigator.canShare && navigator.canShare({files: [file]})) {
     try { await navigator.share({files: [file]}); return true; }
-    catch(e) { if (e && e.name === 'AbortError') { toast('Nicht gesendet, der Eintrag bleibt in der Liste.'); return false; } }
+    catch(e) { toast(e && e.name === 'AbortError' ? 'Nicht gesendet, der Eintrag bleibt in der Liste.' : 'Senden ging nicht, der Eintrag bleibt in der Liste. Tipp unten auf „an PC senden“.'); return false; }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  return true;
+  return confirm('Wurde die Datei gespeichert? Bei „Abbrechen“ bleibt der Eintrag in der Liste.');
 }
 async function save(){
   const amt = parseAmt($('#amount').value); if (!sel || !amt) return;
-  const q = {k: mode, date: $('#date').value || today(), name: sel, amt, note: $('#note').value.trim(), person: mode === 'V' ? person : ''};
+  const q = {id: newId(), k: mode, date: $('#date').value || today(), name: sel, amt, note: $('#note').value.trim(), person: mode === 'V' ? person : ''};
   queue.push(q); store();
   $('#amount').value = ''; $('#note').value = ''; sel = null; render();
   if (cfg.instant) { await sendAll(); } else toast('Gespeichert');
 }
+let sending = false;
 async function sendAll(){
+  if (sending || !queue.length) return; sending = true;
   const items = queue.slice();
-  if (await send(items)) { queue = queue.filter(q => !items.includes(q)); store(); render(); toast(items.length === 1 ? 'Gesendet' : `${items.length} Einträge gesendet`); }
+  try { if (await send(items)) { queue = queue.filter(q => !items.includes(q)); store(); render(); toast(items.length === 1 ? 'Gesendet' : `${items.length} Einträge gesendet`); } }
+  finally { sending = false; }
 }
 
 document.addEventListener('click', e => {
@@ -197,8 +200,10 @@ $('#setDone').addEventListener('click', () => {
   cfg.instant = $('#setInstant').checked; store();
   $('#setView').classList.add('hidden'); $('#appView').classList.remove('hidden'); render();
 });
-load(); $('#date').value = today(); render();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { $('#date').value = today(); } });
+load(); let day = today(); $('#date').value = day; render();
+document.addEventListener('visibilitychange', () => { if (document.hidden || day === today()) return;
+  if ($('#date').value === day) $('#date').value = today();   /* neuer Tag, aber ein selbst gewähltes Datum bleibt */
+  day = today(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
